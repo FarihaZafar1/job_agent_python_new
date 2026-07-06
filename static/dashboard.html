@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Job Agent — Fariha</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F6F5F2;
+    --surface: #FFFFFF;
+    --surface-hatch: #EFEDE7;
+    --ink: #14151A;
+    --ink-soft: #6B6D76;
+    --ink-faint: #9A9CA3;
+    --line: #E7E4DC;
+
+    --sage: #5E8C63;      --sage-tint: #E4EEE2;
+    --gold: #B8863B;      --gold-tint: #F7EEDA;
+    --rose: #B5594B;      --rose-tint: #F5E3DE;
+    --teal: #3E7C77;      --teal-tint: #E1EDEB;
+    --sidebar: #14151A;
+    --sidebar-text: #9A9CA6;
+    --sidebar-line: #24252C;
+
+    --radius-lg: 18px;
+    --radius-md: 12px;
+    --radius-sm: 8px;
+    --shadow-card: 0 1px 2px rgba(20,21,26,0.04), 0 8px 24px -12px rgba(20,21,26,0.08);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Inter', -apple-system, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  h1, h2, h3, .disp { font-family: 'Space Grotesk', sans-serif; }
+  .mono { font-family: 'IBM Plex Mono', monospace; }
+
+  a { color: inherit; }
+  button { font-family: inherit; cursor: pointer; border: none; background: none; }
+  ::selection { background: var(--ink); color: var(--surface); }
+
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+  /* ── Shell layout ── */
+  .shell { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+
+  /* ── Sidebar ── */
+  .sidebar {
+    background: var(--sidebar);
+    color: var(--sidebar-text);
+    padding: 28px 18px;
+    display: flex;
+    flex-direction: column;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+  }
+  .brand {
+    display: flex; align-items: center; gap: 10px;
+    padding: 0 8px 28px;
+    color: #fff;
+  }
+  .brand .mark {
+    width: 30px; height: 30px; border-radius: 9px;
+    background: linear-gradient(135deg, var(--sage), var(--teal));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px; flex-shrink: 0;
+  }
+  .brand .name { font-weight: 600; font-size: 15px; letter-spacing: -0.01em; }
+  .brand .sub { font-size: 10px; color: var(--sidebar-text); font-weight: 500; letter-spacing: 0.03em; text-transform: uppercase; }
+
+  .nav-group { margin-bottom: 4px; }
+  .nav-label {
+    font-size: 10.5px; font-weight: 600; letter-spacing: 0.07em; text-transform: uppercase;
+    color: #5B5D66; padding: 14px 12px 8px;
+  }
+  .nav-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    width: 100%; text-align: left;
+    padding: 9px 12px; border-radius: var(--radius-sm);
+    font-size: 13.5px; font-weight: 500; color: var(--sidebar-text);
+    transition: background 0.15s, color 0.15s;
+  }
+  .nav-item:hover { background: var(--sidebar-line); color: #fff; }
+  .nav-item.active { background: #fff; color: var(--ink); font-weight: 600; }
+  .nav-item .count {
+    font-family: 'IBM Plex Mono', monospace; font-size: 11px;
+    background: rgba(255,255,255,0.08); padding: 1px 7px; border-radius: 20px;
+  }
+  .nav-item.active .count { background: var(--bg); }
+
+  .sidebar-foot {
+    margin-top: auto; padding-top: 16px; border-top: 1px solid var(--sidebar-line);
+    font-size: 11.5px; color: #5B5D66; padding-left: 12px;
+  }
+  .sidebar-foot .pulse-dot {
+    display: inline-block; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--sage); margin-right: 6px;
+  }
+
+  /* ── Main ── */
+  .main { padding: 32px 40px 60px; max-width: 1180px; }
+
+  .topbar {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    margin-bottom: 28px; gap: 20px; flex-wrap: wrap;
+  }
+  .topbar h1 { font-size: 26px; font-weight: 600; letter-spacing: -0.01em; }
+  .topbar .greeting-sub { color: var(--ink-soft); font-size: 13px; margin-top: 4px; }
+  .topbar .actions { display: flex; gap: 10px; align-items: center; }
+
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 13px;
+    transition: transform 0.1s, background 0.15s;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn-dark { background: var(--ink); color: #fff; }
+  .btn-dark:hover { background: #2b2c33; }
+  .btn-ghost { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+  .btn-ghost:hover { border-color: var(--ink-faint); }
+  .btn:disabled { opacity: 0.6; cursor: default; }
+
+  /* ── Stat row ── */
+  .stats-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin-bottom: 22px; }
+  .stat-card {
+    background: var(--surface); border-radius: var(--radius-lg); padding: 18px;
+    box-shadow: var(--shadow-card);
+  }
+  .stat-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 18px; }
+  .stat-label { font-size: 12px; color: var(--ink-soft); font-weight: 500; }
+  .stat-icon {
+    width: 34px; height: 34px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center; font-size: 15px;
+    flex-shrink: 0;
+  }
+  .stat-val { font-family: 'IBM Plex Mono', monospace; font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
+
+  /* ── Panels row ── */
+  .panels-row { display: grid; grid-template-columns: 1.5fr 1fr; gap: 16px; margin-bottom: 16px; }
+  .panel {
+    background: var(--surface); border-radius: var(--radius-lg); padding: 22px;
+    box-shadow: var(--shadow-card);
+  }
+  .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+  .panel-head h2 { font-size: 15px; font-weight: 600; }
+  .panel-head .hint { font-size: 11.5px; color: var(--ink-faint); }
+
+  /* Histogram */
+  .hist { display: flex; align-items: flex-end; gap: 14px; height: 150px; padding-top: 10px; }
+  .hist-col { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; gap: 8px; }
+  .hist-bar-wrap {
+    width: 100%; height: 118px; position: relative; display: flex; align-items: flex-end;
+    border-radius: 6px 6px 0 0; overflow: hidden;
+    background-image: repeating-linear-gradient(-45deg, var(--surface-hatch), var(--surface-hatch) 4px, transparent 4px, transparent 9px);
+  }
+  .hist-bar {
+    width: 100%; border-radius: 6px 6px 0 0;
+    transition: height 0.5s cubic-bezier(.2,.8,.2,1);
+  }
+  .hist-count { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--ink-soft); }
+  .hist-label { font-size: 10.5px; color: var(--ink-faint); font-weight: 500; }
+
+  /* Donut */
+  .donut-wrap { display: flex; align-items: center; gap: 20px; }
+  .donut {
+    width: 122px; height: 122px; border-radius: 50%; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+  }
+  .donut::before {
+    content: ""; position: absolute; inset: 20px; border-radius: 50%; background: var(--surface);
+  }
+  .donut-center { position: relative; z-index: 1; text-align: center; }
+  .donut-center .n { font-family: 'IBM Plex Mono', monospace; font-size: 17px; font-weight: 600; }
+  .donut-center .l { font-size: 9.5px; color: var(--ink-faint); }
+  .legend { display: flex; flex-direction: column; gap: 9px; }
+  .legend-item { display: flex; align-items: center; gap: 8px; font-size: 12px; }
+  .legend-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .legend-name { color: var(--ink); font-weight: 500; }
+  .legend-val { color: var(--ink-faint); font-family: 'IBM Plex Mono', monospace; font-size: 11px; margin-left: auto; }
+  .empty-mini { color: var(--ink-faint); font-size: 12.5px; padding: 30px 0; text-align: center; }
+
+  /* ── Jobs feed ── */
+  .feed-panel { background: var(--surface); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); overflow: hidden; }
+  .feed-head { display: flex; justify-content: space-between; align-items: center; padding: 20px 22px 16px; }
+  .feed-head h2 { font-size: 15px; font-weight: 600; }
+  .feed-count { font-size: 12px; color: var(--ink-faint); font-family: 'IBM Plex Mono', monospace; }
+
+  .job-row {
+    display: grid;
+    grid-template-columns: 2.4fr 1.3fr 1fr 1.6fr 1fr auto;
+    align-items: center; gap: 16px;
+    padding: 16px 22px;
+    border-top: 1px solid var(--line);
+  }
+  .job-row.head-row {
+    font-size: 10.5px; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--ink-faint); border-top: none; padding-bottom: 10px;
+  }
+
+  .job-id-cell { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .co-avatar {
+    width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Space Grotesk', sans-serif; font-weight: 600; font-size: 14px; color: #fff;
+  }
+  .job-title-block { min-width: 0; }
+  .job-title { font-weight: 600; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .job-company { font-size: 12px; color: var(--ink-soft); }
+
+  .job-meta-cell { font-size: 12px; color: var(--ink-soft); }
+  .job-meta-cell .via { font-size: 11px; color: var(--ink-faint); margin-top: 2px; }
+
+  .meter { display: flex; gap: 2.5px; align-items: center; }
+  .meter-tick { width: 4px; height: 13px; border-radius: 2px; background: var(--line); }
+  .meter-tick.on { background: var(--tick-color, var(--sage)); }
+  .meter-pct { font-family: 'IBM Plex Mono', monospace; font-size: 11.5px; font-weight: 600; margin-left: 6px; }
+
+  .skills-cell { display: flex; flex-wrap: wrap; gap: 4px; }
+  .tag {
+    font-size: 10.5px; font-weight: 500; padding: 2px 8px; border-radius: 20px;
+    background: var(--sage-tint); color: var(--sage);
+  }
+  .tag.more { background: var(--surface-hatch); color: var(--ink-faint); }
+
+  .status-pill {
+    font-size: 10.5px; font-weight: 600; padding: 4px 11px; border-radius: 20px;
+    white-space: nowrap; text-transform: capitalize;
+  }
+  .status-pending  { background: var(--gold-tint); color: var(--gold); }
+  .status-applying { background: var(--teal-tint); color: var(--teal); }
+  .status-applied  { background: var(--sage-tint); color: var(--sage); }
+  .status-skipped  { background: var(--surface-hatch); color: var(--ink-faint); }
+  .status-failed   { background: var(--rose-tint); color: var(--rose); }
+
+  .row-actions { display: flex; gap: 6px; align-items: center; justify-content: flex-end; }
+  .icon-btn {
+    width: 30px; height: 30px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center; font-size: 14px;
+    transition: background 0.15s;
+  }
+  .icon-btn.approve { background: var(--sage-tint); color: var(--sage); }
+  .icon-btn.approve:hover { background: var(--sage); color: #fff; }
+  .icon-btn.skip { background: var(--rose-tint); color: var(--rose); }
+  .icon-btn.skip:hover { background: var(--rose); color: #fff; }
+  .icon-btn.link { background: var(--surface-hatch); color: var(--ink-soft); text-decoration: none; }
+  .icon-btn.link:hover { background: var(--line); }
+  .icon-btn:disabled { opacity: 0.5; }
+
+  .empty-state { text-align: center; padding: 70px 20px; color: var(--ink-faint); }
+  .empty-state .big { font-size: 2.4rem; margin-bottom: 12px; }
+  .empty-state .msg { font-size: 13.5px; }
+
+  .spinner {
+    display: inline-block; width: 12px; height: 12px; border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #fff; border-radius: 50%; animation: spin 0.7s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .toast {
+    position: fixed; bottom: 24px; right: 24px; background: var(--ink); color: #fff;
+    border-radius: 12px; padding: 13px 20px; font-size: 13px; font-weight: 500;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+    transform: translateY(20px); opacity: 0; pointer-events: none;
+    transition: transform 0.25s, opacity 0.25s;
+    max-width: 320px; z-index: 100;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.error { background: var(--rose); }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 980px) {
+    .stats-row { grid-template-columns: repeat(3, 1fr); }
+    .panels-row { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 860px) {
+    .shell { grid-template-columns: 1fr; }
+    .sidebar { position: static; height: auto; flex-direction: row; align-items: center; overflow-x: auto; padding: 14px; }
+    .brand { padding: 0 14px 0 4px; border-right: 1px solid var(--sidebar-line); margin-right: 8px; }
+    .nav-label { display: none; }
+    .nav-group { display: flex; gap: 4px; }
+    .sidebar-foot { display: none; }
+    .main { padding: 24px 18px 50px; }
+  }
+  @media (max-width: 640px) {
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+    .job-row { grid-template-columns: 1fr; gap: 10px; }
+    .job-row.head-row { display: none; }
+    .row-actions { justify-content: flex-start; }
+  }
+</style>
+</head>
+<body>
+
+<div class="shell">
+
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="mark">⟡</div>
+      <div>
+        <div class="name">Job Agent</div>
+        <div class="sub">Fariha Zafar</div>
+      </div>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-label">Review</div>
+      <button class="nav-item active" data-status="pending" onclick="setFilter('pending', this)">
+        <span>🔔 Pending</span><span class="count mono" id="nav-pending">—</span>
+      </button>
+      <button class="nav-item" data-status="active" onclick="setFilter('active', this)">
+        <span>🆕 Not applied yet</span><span class="count mono" id="nav-active">—</span>
+      </button>
+    </div>
+
+    <div class="nav-group">
+      <div class="nav-label">History</div>
+      <button class="nav-item" data-status="applied" onclick="setFilter('applied', this)">
+        <span>✅ Applied</span><span class="count mono" id="nav-applied">—</span>
+      </button>
+      <button class="nav-item" data-status="skipped" onclick="setFilter('skipped', this)">
+        <span>⏭ Skipped</span><span class="count mono" id="nav-skipped">—</span>
+      </button>
+      <button class="nav-item" data-status="failed" onclick="setFilter('failed', this)">
+        <span>⚠️ Failed</span><span class="count mono" id="nav-failed">—</span>
+      </button>
+    </div>
+
+    <div class="sidebar-foot">
+      <span class="pulse-dot"></span>Agent runs every 2 hrs
+    </div>
+  </aside>
+
+  <main class="main">
+
+    <div class="topbar">
+      <div>
+        <h1>Hello, Fariha 👋</h1>
+        <div class="greeting-sub" id="greeting-sub">Loading latest activity…</div>
+      </div>
+      <div class="actions">
+        <button class="btn btn-ghost" onclick="loadAll()">↻ Refresh</button>
+        <button class="btn btn-dark" id="run-agent-btn" onclick="runAgent()">▶ Run agent now</button>
+      </div>
+    </div>
+
+    <div class="stats-row" id="stats-row">
+      <div class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">Total found</span>
+          <span class="stat-icon" style="background:var(--teal-tint); color:var(--teal);">📋</span>
+        </div>
+        <div class="stat-val mono" id="s-total">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">Pending review</span>
+          <span class="stat-icon" style="background:var(--gold-tint); color:var(--gold);">🔔</span>
+        </div>
+        <div class="stat-val mono" id="s-pending">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">Applied</span>
+          <span class="stat-icon" style="background:var(--sage-tint); color:var(--sage);">✅</span>
+        </div>
+        <div class="stat-val mono" id="s-applied">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">Skipped</span>
+          <span class="stat-icon" style="background:var(--surface-hatch); color:var(--ink-soft);">⏭</span>
+        </div>
+        <div class="stat-val mono" id="s-skipped">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top">
+          <span class="stat-label">Avg match</span>
+          <span class="stat-icon" style="background:var(--rose-tint); color:var(--rose);">⚡</span>
+        </div>
+        <div class="stat-val mono" id="s-avg">—</div>
+      </div>
+    </div>
+
+    <div class="panels-row">
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Score distribution</h2>
+          <span class="hint" id="hist-hint">across all scraped jobs</span>
+        </div>
+        <div class="hist" id="histogram">
+          <div class="empty-mini">No jobs scraped yet</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <h2>Top skills in demand</h2>
+        </div>
+        <div class="donut-wrap" id="skills-donut">
+          <div class="empty-mini">No skill data yet</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="feed-panel">
+      <div class="feed-head">
+        <h2 id="feed-title">Pending review</h2>
+        <span class="feed-count mono" id="feed-count"></span>
+      </div>
+      <div class="job-row head-row">
+        <span>Role</span><span>Location</span><span>Match</span><span>Skills</span><span>Status</span><span></span>
+      </div>
+      <div id="jobs-list">
+        <div class="empty-state"><div class="big">⏳</div><div class="msg">Loading jobs…</div></div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = "";
+let currentStatus = "pending";
+let feedCache = [];       // jobs for the currently active tab (fresh fetch each time)
+let chartJobsCache = [];  // every job regardless of status — used only for histogram/skills chart
+
+const AVATAR_PALETTE = ["#5E8C63","#B8863B","#3E7C77","#B5594B","#6B6D76","#8A6FB8"];
+function avatarColor(seed) {
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = seed.charCodeAt(i) + ((h << 5) - h);
+  return AVATAR_PALETTE[Math.abs(h) % AVATAR_PALETTE.length];
+}
+
+function showToast(msg, type = "success") {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.className = "toast show " + (type === "error" ? "error" : "");
+  setTimeout(() => t.classList.remove("show"), 3800);
+}
+
+function scoreColorVar(score) {
+  if (score >= 50) return "var(--sage)";
+  if (score >= 30) return "var(--gold)";
+  return "var(--rose)";
+}
+
+function statusClass(status) {
+  return {
+    pending: "status-pending", applying: "status-applying",
+    applied: "status-applied", skipped: "status-skipped", failed: "status-failed"
+  }[status] || "status-pending";
+}
+
+function meterHTML(score) {
+  const filled = Math.round((score || 0) / 10);
+  const color = scoreColorVar(score);
+  let ticks = "";
+  for (let i = 0; i < 10; i++) {
+    ticks += `<span class="meter-tick ${i < filled ? 'on' : ''}" style="--tick-color:${color}"></span>`;
+  }
+  return `<div class="meter">${ticks}<span class="meter-pct" style="color:${color}">${Math.round(score || 0)}%</span></div>`;
+}
+
+async function setFilter(status, btn) {
+  currentStatus = status;
+  document.querySelectorAll(".nav-item").forEach(el => el.classList.remove("active"));
+  btn.classList.add("active");
+  const titles = { pending: "Pending review", active: "Not applied yet", applied: "Applied", skipped: "Skipped", failed: "Failed" };
+  document.getElementById("feed-title").textContent = titles[status] ?? "Jobs";
+  await loadFeed();
+}
+
+async function fetchJobsByStatus(status) {
+  // "active" is a client-side concept meaning "not yet successfully applied" — merge pending + failed
+  if (status === "active") {
+    const [p, f] = await Promise.all([
+      fetch(`${API}/api/jobs?status=pending`).then(r => r.json()),
+      fetch(`${API}/api/jobs?status=failed`).then(r => r.json())
+    ]);
+    return [...(p.jobs || []), ...(f.jobs || [])];
+  }
+  const res = await fetch(`${API}/api/jobs?status=${encodeURIComponent(status)}`);
+  const data = await res.json();
+  return data.jobs || [];
+}
+
+async function loadFeed() {
+  try {
+    feedCache = await fetchJobsByStatus(currentStatus);
+  } catch (e) {
+    feedCache = [];
+  }
+  renderJobsList();
+}
+
+async function loadStats() {
+  try {
+    const res = await fetch(`${API}/api/stats`);
+    const d = await res.json();
+    document.getElementById("s-total").textContent = d.total;
+    document.getElementById("s-pending").textContent = d.pending;
+    document.getElementById("s-applied").textContent = d.applied;
+    document.getElementById("s-skipped").textContent = d.skipped;
+    document.getElementById("s-avg").textContent = Math.round(d.avg_match || 0) + "%";
+
+    document.getElementById("nav-pending").textContent = d.pending;
+    document.getElementById("nav-applied").textContent = d.applied;
+    document.getElementById("nav-skipped").textContent = d.skipped;
+    document.getElementById("nav-active").textContent = d.pending + (window.__failedCount || 0);
+
+    const now = new Date();
+    document.getElementById("greeting-sub").textContent =
+      `${d.pending} jobs waiting on your review · last checked ${now.toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'})}`;
+  } catch (e) { console.error(e); }
+}
+
+async function loadFailedCount() {
+  try {
+    const res = await fetch(`${API}/api/jobs?status=failed`);
+    const data = await res.json();
+    const n = (data.jobs || []).length;
+    window.__failedCount = n;
+    document.getElementById("nav-failed").textContent = n;
+    // top up the "active" badge now that we know the failed count too
+    const pendingText = document.getElementById("nav-pending").textContent;
+    const pendingNum = parseInt(pendingText, 10) || 0;
+    document.getElementById("nav-active").textContent = pendingNum + n;
+  } catch (e) { /* non-critical */ }
+}
+
+function buildHistogram(jobs) {
+  const buckets = [
+    { label: "0–20", min: 0, max: 20 },
+    { label: "20–40", min: 20, max: 40 },
+    { label: "40–60", min: 40, max: 60 },
+    { label: "60–80", min: 60, max: 80 },
+    { label: "80–100", min: 80, max: 101 },
+  ];
+  const counts = buckets.map(b => jobs.filter(j => j.match_score >= b.min && j.match_score < b.max).length);
+  const max = Math.max(...counts, 1);
+  const el = document.getElementById("histogram");
+
+  if (jobs.length === 0) {
+    el.innerHTML = `<div class="empty-mini">No jobs scraped yet</div>`;
+    return;
+  }
+
+  el.innerHTML = buckets.map((b, i) => {
+    const pct = Math.max((counts[i] / max) * 100, counts[i] > 0 ? 10 : 0);
+    const mid = (b.min + b.max) / 2;
+    const color = scoreColorVar(mid);
+    return `
+      <div class="hist-col">
+        <span class="hist-count mono">${counts[i]}</span>
+        <div class="hist-bar-wrap">
+          <div class="hist-bar" style="height:${pct}%; background:${color};"></div>
+        </div>
+        <span class="hist-label">${b.label}</span>
+      </div>`;
+  }).join("");
+}
+
+function buildSkillsDonut(jobs) {
+  const freq = {};
+  jobs.forEach(j => (j.matched_skills || []).forEach(s => { freq[s] = (freq[s] || 0) + 1; }));
+  const sorted = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const el = document.getElementById("skills-donut");
+
+  if (sorted.length === 0) {
+    el.innerHTML = `<div class="empty-mini">No skill data yet</div>`;
+    return;
+  }
+
+  const colors = ["var(--sage)", "var(--teal)", "var(--gold)", "var(--rose)", "var(--ink-faint)"];
+  const total = sorted.reduce((s, [, v]) => s + v, 0);
+  let acc = 0;
+  const stops = sorted.map(([name, v], i) => {
+    const start = (acc / total) * 360;
+    acc += v;
+    const end = (acc / total) * 360;
+    return `${colors[i]} ${start}deg ${end}deg`;
+  }).join(", ");
+
+  el.innerHTML = `
+    <div class="donut" style="background:conic-gradient(${stops});">
+      <div class="donut-center">
+        <div class="n mono">${sorted.length}</div>
+        <div class="l">top skills</div>
+      </div>
+    </div>
+    <div class="legend">
+      ${sorted.map(([name, v], i) => `
+        <div class="legend-item">
+          <span class="legend-dot" style="background:${colors[i]}"></span>
+          <span class="legend-name">${name}</span>
+          <span class="legend-val">${v}</span>
+        </div>`).join("")}
+    </div>`;
+}
+
+function renderJobsList() {
+  const jobs = feedCache;
+  const listEl = document.getElementById("jobs-list");
+  document.getElementById("feed-count").textContent = jobs.length ? `${jobs.length} job${jobs.length === 1 ? '' : 's'}` : "";
+
+  if (jobs.length === 0) {
+    listEl.innerHTML = `<div class="empty-state"><div class="big">📭</div><div class="msg">Nothing here yet. Run the agent to fetch new jobs.</div></div>`;
+    return;
+  }
+
+  listEl.innerHTML = jobs.map(job => {
+    const initial = (job.company || "?").trim()[0]?.toUpperCase() || "?";
+    const color = avatarColor(job.company || "co");
+    const matched = job.matched_skills || [];
+    const shownTags = matched.slice(0, 2).map(s => `<span class="tag">${s}</span>`).join("");
+    const moreCount = matched.length - 2;
+    const moreTag = moreCount > 0 ? `<span class="tag more">+${moreCount}</span>` : "";
+
+    return `
+      <div class="job-row" id="job-${job.id}">
+        <div class="job-id-cell">
+          <div class="co-avatar" style="background:${color}">${initial}</div>
+          <div class="job-title-block">
+            <div class="job-title">${job.title}</div>
+            <div class="job-company">${job.company}</div>
+          </div>
+        </div>
+        <div class="job-meta-cell">
+          ${job.location || "—"}
+          <div class="via">${job.apply_via === "email" ? "📧 Email apply" : "🌐 Portal apply"}</div>
+        </div>
+        <div>${meterHTML(job.match_score)}</div>
+        <div class="skills-cell">${shownTags}${moreTag}</div>
+        <div><span class="status-pill ${statusClass(job.status)}">${job.status}</span></div>
+        <div class="row-actions">
+          ${job.status === "pending" ? `
+            <button class="icon-btn approve" title="Apply" onclick="approveJob(${job.id}, this)">✓</button>
+            <button class="icon-btn skip" title="Skip" onclick="skipJob(${job.id}, this)">✕</button>
+          ` : ""}
+          ${job.source_url ? `<a class="icon-btn link" title="Open listing" href="${job.source_url}" target="_blank" rel="noopener">↗</a>` : ""}
+        </div>
+      </div>`;
+  }).join("");
+}
+
+async function loadChartData() {
+  // Genuinely every job regardless of status — for the histogram + skills donut,
+  // which should reflect the full picture of everything the agent has ever scraped.
+  try {
+    const res = await fetch(`${API}/api/jobs?status=all`);
+    const data = await res.json();
+    chartJobsCache = data.jobs || [];
+  } catch (e) {
+    chartJobsCache = [];
+  }
+  buildHistogram(chartJobsCache);
+  buildSkillsDonut(chartJobsCache);
+}
+
+async function loadAll() {
+  await Promise.all([loadStats(), loadChartData(), loadFeed(), loadFailedCount()]);
+}
+
+async function approveJob(jobId, btn) {
+  btn.disabled = true;
+  btn.innerHTML = `<span class="spinner"></span>`;
+  try {
+    const res = await fetch(`${API}/api/jobs/${jobId}/approve`, { method: "POST" });
+    const data = await res.json();
+    showToast(data.message || "Application sent!", "success");
+    setTimeout(loadAll, 3000);
+  } catch (e) {
+    showToast("Error: " + e.message, "error");
+    btn.disabled = false;
+    btn.innerHTML = "✓";
+  }
+}
+
+async function skipJob(jobId, btn) {
+  btn.disabled = true;
+  try {
+    await fetch(`${API}/api/jobs/${jobId}/skip`, { method: "POST" });
+    showToast("Job skipped");
+    loadAll();
+  } catch (e) {
+    showToast("Error: " + e.message, "error");
+  }
+}
+
+async function runAgent() {
+  const btn = document.getElementById("run-agent-btn");
+  btn.disabled = true;
+  btn.innerHTML = `<span class="spinner"></span> Running…`;
+  try {
+    await fetch(`${API}/api/agent/run`, { method: "POST" });
+    showToast("Agent cycle started — new jobs will appear shortly");
+    setTimeout(() => {
+      btn.disabled = false;
+      btn.innerHTML = "▶ Run agent now";
+      loadAll();
+    }, 15000);
+  } catch (e) {
+    showToast("Error: " + e.message, "error");
+    btn.disabled = false;
+    btn.innerHTML = "▶ Run agent now";
+  }
+}
+
+loadAll();
+setInterval(loadAll, 15000);
+</script>
+
+</body>
+</html>
